@@ -14,23 +14,21 @@ import (
 
 	"stockflow/backend/internal/config"
 	"stockflow/backend/internal/database"
+	"stockflow/backend/internal/handler"
+	"stockflow/backend/internal/repository"
+	"stockflow/backend/internal/service"
 )
 
 func main() {
-	// Load environment variables dari file .env.
-	// Jika file tidak ditemukan, aplikasi tetap mencoba
-	// membaca environment variables dari sistem.
 	if err := godotenv.Load(); err != nil {
 		log.Println(".env file not found, using system environment")
 	}
 
-	// Load konfigurasi aplikasi.
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatal("Configuration error:", err)
 	}
 
-	// Connect ke PostgreSQL.
 	db, err := database.Connect(cfg.DatabaseURL)
 	if err != nil {
 		log.Fatal("Database connection error:", err)
@@ -39,10 +37,23 @@ func main() {
 
 	log.Println("PostgreSQL connected successfully")
 
-	// Membuat HTTP router.
+	productRepo := repository.NewProductRepository(db)
+	stockRepo := repository.NewStockRepository(db)
+
+
+	productService := service.NewProductService(productRepo)
+
+	stockService := service.NewStockService(
+		stockRepo,
+		productRepo,
+	)
+
+	productHandler := handler.NewProductHandler(productService)
+	stockHandler := handler.NewStockHandler(stockService)
+
+
 	router := chi.NewRouter()
 
-	// Health check endpoint.
 	router.Get("/api/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -53,7 +64,20 @@ func main() {
 		}`))
 	})
 
-	// Membuat HTTP server.
+	// router.Route("/api", func(r chi.Router) {
+		router.Get("/products", productHandler.List)
+		router.Post("/products", productHandler.Create)
+
+		// r.Route("/products/{id}", func(r chi.Router) {
+			router.Put("/", productHandler.Update)
+			router.Delete("/", productHandler.Delete)
+
+			router.Post("/stock", stockHandler.Adjust)
+			router.Get("/movements", stockHandler.ListMovements)
+		// })
+	// })
+
+
 	server := &http.Server{
 		Addr:         ":" + cfg.AppPort,
 		Handler:      router,
@@ -62,7 +86,6 @@ func main() {
 		IdleTimeout:  60 * time.Second,
 	}
 
-	// Menjalankan server di goroutine.
 	go func() {
 		log.Printf("StockFlow API running on port %s", cfg.AppPort)
 
@@ -72,7 +95,6 @@ func main() {
 		}
 	}()
 
-	// Menunggu sinyal penghentian aplikasi.
 	stop := make(chan os.Signal, 1)
 
 	signal.Notify(
