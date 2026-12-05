@@ -61,23 +61,23 @@ func (h *StockHandler) Adjust(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if errors.Is(err, service.ErrValidation) {
-    writeError(
-        w,
-        http.StatusBadRequest,
-        "VALIDATION_ERROR",
-        err.Error(),
-    )
-    	return
+		writeError(
+			w,
+			http.StatusBadRequest,
+			"VALIDATION_ERROR",
+			err.Error(),
+		)
+		return
 	}
 
 	if err != nil {
-    writeError(
-        w,
-        http.StatusInternalServerError,
-        "INTERNAL_ERROR",
-        "failed to process product",
-    )
-    	return
+		writeError(
+			w,
+			http.StatusInternalServerError,
+			"INTERNAL_ERROR",
+			"failed to process product",
+		)
+		return
 	}
 
 	writeJSON(w, http.StatusOK, map[string]any{

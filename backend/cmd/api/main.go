@@ -39,7 +39,7 @@ func main() {
 
 	productRepo := repository.NewProductRepository(db)
 	stockRepo := repository.NewStockRepository(db)
-
+	orderRepo := repository.NewOrderRepository(db)
 
 	productService := service.NewProductService(productRepo)
 
@@ -48,35 +48,39 @@ func main() {
 		productRepo,
 	)
 
+	orderService := service.NewOrderService(orderRepo)
+
 	productHandler := handler.NewProductHandler(productService)
 	stockHandler := handler.NewStockHandler(stockService)
-
+	orderHandler := handler.NewOrderHandler(orderService)
 
 	router := chi.NewRouter()
 
+	// Health Check
 	router.Get("/api/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 
 		_, _ = w.Write([]byte(`{
-			"status": "ok",
-			"message": "StockFlow API is running"
-		}`))
+					"status": "ok",
+					"message": "StockFlow API is running"
+				}`))
 	})
 
-	// router.Route("/api", func(r chi.Router) {
-		router.Get("/products", productHandler.List)
-		router.Post("/products", productHandler.Create)
+	// Products
+	router.Get("/api/products", productHandler.List)
+	router.Post("/api/products", productHandler.Create)
+	router.Put("/api/products/{id}", productHandler.Update)
+	router.Delete("/api/products/{id}", productHandler.Delete)
 
-		// r.Route("/products/{id}", func(r chi.Router) {
-			router.Put("/", productHandler.Update)
-			router.Delete("/", productHandler.Delete)
+	// Stock
+	router.Post("/api/products/{id}/stock", stockHandler.Adjust)
+	router.Get("/api/products/{id}/movements", stockHandler.ListMovements)
 
-			router.Post("/stock", stockHandler.Adjust)
-			router.Get("/movements", stockHandler.ListMovements)
-		// })
-	// })
-
+	// Orders
+	router.Post("/api/orders", orderHandler.Create)
+	router.Get("/api/orders/{id}", orderHandler.GetByID)
+	router.Post("/api/orders/{id}/cancel", orderHandler.Cancel)
 
 	server := &http.Server{
 		Addr:         ":" + cfg.AppPort,
