@@ -73,8 +73,8 @@ stockflow/
 │   ├── migrations/
 │   │   ├── 001_create_tables.sql
 │   │   └── 002_seed_data.sql
+│   ├── .env.example
 │   └── go.mod
-│
 ├── frontend/
 │   ├── src/
 │   │   ├── api/
@@ -85,21 +85,21 @@ stockflow/
 │   │   ├── App.tsx
 │   │   └── main.tsx
 │   └── package.json
-│
-├── .env.example
 ├── .gitignore
 ├── docker-compose.yml
 └── README.md
 ```
 
+The actual environment file (`backend/.env`) is intentionally excluded from version control because it may contain sensitive credentials.
+
 ## Prerequisites
 
 Make sure the following tools are installed:
 
+- Git
 - Go
 - Node.js and npm
 - Docker Desktop
-- Git
 
 ## Getting Started
 
@@ -110,42 +110,96 @@ git clone <repository-url>
 cd stockflow
 ```
 
-### 2. Start PostgreSQL
+### 2. Configure Environment Variables
 
-From the project root, run:
+The backend environment file is located at:
 
-```bash
-docker compose up -d
+```text
+backend/.env
 ```
 
-Check the container status:
+Create your local environment file using the example template:
 
-```bash
-docker compose ps
+```powershell
+Copy-Item .\backend\.env.example .\backend\.env
 ```
 
-PostgreSQL should report a healthy status.
+Configure the required environment variables in `backend/.env`.
 
-The default configuration exposes PostgreSQL on host port `5433`, mapped to container port `5432`.
+The example file contains placeholders only. Replace them with the appropriate local configuration values.
 
-### 3. Database Migrations and Seed Data
+**Important:** Do not commit `backend/.env` or share its credentials publicly.
+
+### 3. Start PostgreSQL with Docker Compose
+
+The `docker-compose.yml` file is located in the project root, while the environment file is located in `backend/`.
+
+Run all Docker Compose commands from the project root.
+
+**Start PostgreSQL:**
+
+```bash
+docker compose --env-file ./backend/.env up -d
+```
+
+**Check container status:**
+
+```bash
+docker compose --env-file ./backend/.env ps
+```
+
+**View PostgreSQL logs:**
+
+```bash
+docker compose --env-file ./backend/.env logs -f postgres
+```
+
+**Restart PostgreSQL:**
+
+```bash
+docker compose --env-file ./backend/.env restart postgres
+```
+
+**Stop the containers:**
+
+```bash
+docker compose --env-file ./backend/.env down
+```
+
+The PostgreSQL service is exposed on host port `5432`.
+
+Make sure the container reports a healthy status before starting the backend.
+
+### 4. Database Migrations and Seed Data
 
 The project includes SQL initialization files:
 
 - `001_create_tables.sql` — creates the database tables and indexes.
 - `002_seed_data.sql` — inserts initial sample products and orders.
 
-For a fresh PostgreSQL data volume, Docker automatically executes SQL files mounted into `/docker-entrypoint-initdb.d`.
+For a fresh PostgreSQL data volume, Docker can execute SQL files mounted into `/docker-entrypoint-initdb.d` during database initialization.
 
-**Note:** PostgreSQL only executes these initialization scripts when the data directory is first initialized. Existing volumes are not automatically migrated when new SQL files are added. Apply subsequent migrations explicitly using a controlled migration process.
+PostgreSQL only executes these initialization scripts when the data directory is first initialized. Existing volumes are not automatically migrated when new SQL files are added.
 
-### 4. Run the Backend
+If the database already has an initialized data volume, apply any required migrations using the project's database migration process.
 
-Open a terminal:
+### 5. Run the Backend
+
+Open a new terminal and navigate to the backend directory:
 
 ```bash
 cd backend
+```
+
+Download dependencies:
+
+```bash
 go mod download
+```
+
+Start the API server:
+
+```bash
 go run ./cmd/api
 ```
 
@@ -155,15 +209,25 @@ The backend API runs at:
 http://localhost:8080
 ```
 
-Make sure the backend loads the root environment configuration correctly.
+Run the backend from the `backend` directory so the application can load its local `.env` configuration.
 
-### 5. Run the Frontend
+### 6. Run the Frontend
 
-Open another terminal:
+Open another terminal and navigate to the frontend directory:
 
 ```bash
 cd frontend
+```
+
+Install dependencies:
+
+```bash
 npm install
+```
+
+Start the development server:
+
+```bash
 npm run dev
 ```
 
@@ -363,7 +427,20 @@ The backend separates handlers, services, repositories, models, and configuratio
 
 ### Backend Tests
 
-From the backend directory:
+Backend tests must use a dedicated test database, not the development database.
+
+From the `backend` directory, configure the test database connection in Windows PowerShell:
+
+```powershell
+$env:CGO_ENABLED = "1"
+$env:STOCKFLOW_TEST_DATABASE_URL = "postgres://stockflow:YOUR_PASSWORD@localhost:5432/stockflow_test?sslmode=disable"
+```
+
+Replace `YOUR_PASSWORD` with the password configured for your local PostgreSQL instance.
+
+Make sure the `stockflow_test` database exists and its schema has been initialized before running the tests.
+
+Run all backend tests:
 
 ```bash
 go test ./...
@@ -381,22 +458,9 @@ The order repository tests cover:
 - Insufficient stock with no partial database changes.
 - Concurrent order creation and stock protection.
 
-Backend tests must use a dedicated test database, not the development database.
-
-Example Windows PowerShell configuration:
-
-```powershell
-$env:CGO_ENABLED=1
-$env:STOCKFLOW_TEST_DATABASE_URL="postgres://stockflow:stockflow_dev_password@localhost:5433/stockflow_test?sslmode=disable"
-
-go test -race -v ./...
-```
-
-Make sure the `stockflow_test` database exists and its schema has been initialized before running the tests.
-
 ### Frontend Tests
 
-From the frontend directory:
+From the `frontend` directory, run:
 
 ```bash
 npm run test
@@ -407,6 +471,36 @@ Run the production build:
 ```bash
 npm run build
 ```
+
+## Docker Troubleshooting
+
+Run these commands from the project root.
+
+**Check running containers:**
+
+```bash
+docker compose --env-file ./backend/.env ps
+```
+
+**Inspect PostgreSQL logs:**
+
+```bash
+docker compose --env-file ./backend/.env logs -f postgres
+```
+
+**Restart the PostgreSQL service:**
+
+```bash
+docker compose --env-file ./backend/.env restart postgres
+```
+
+**Stop the services:**
+
+```bash
+docker compose --env-file ./backend/.env down
+```
+
+The `-v` option is intentionally not included in the normal shutdown command because it removes associated volumes and may delete database data.
 
 ## Future Improvements
 
