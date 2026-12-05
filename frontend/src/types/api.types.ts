@@ -1,8 +1,3 @@
-/* ================================
-   PRODUCT TYPES
-================================ */
-
-// Data produk yang diterima dari backend.
 export interface Product {
   id: number;
   sku: string;
@@ -14,14 +9,12 @@ export interface Product {
   last_movement_at: string | null;
 }
 
-// Parameter untuk mengambil daftar produk.
 export interface ProductListParams {
   search?: string;
   page?: number;
   limit?: number;
 }
 
-// Bentuk response GET /api/products.
 export interface ProductListResponse {
   data: Product[];
   page: number;
@@ -29,7 +22,6 @@ export interface ProductListResponse {
   total: number;
 }
 
-// Data untuk membuat produk.
 export interface CreateProductRequest {
   sku: string;
   name: string;
@@ -38,16 +30,11 @@ export interface CreateProductRequest {
   is_active: boolean;
 }
 
-// Data untuk memperbarui produk.
 export interface UpdateProductRequest {
   name: string;
   price: number;
   is_active: boolean;
 }
-
-/* ================================
-   STOCK TYPES
-================================ */
 
 export type StockMovementType = "in" | "out";
 
@@ -65,10 +52,6 @@ export interface StockMovement {
   note: string | null;
   created_at: string;
 }
-
-/* ================================
-   ORDER TYPES
-================================ */
 
 export interface CreateOrderItemRequest {
   sku: string;
@@ -99,10 +82,6 @@ export interface Order {
   cancelled_at: string | null;
   items: OrderItem[];
 }
-
-/* ================================
-   API ERROR TYPES
-================================ */
 
 export interface ApiErrorDetail {
   code: string;

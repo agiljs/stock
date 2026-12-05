@@ -93,31 +93,26 @@ func (s *ProductService) Create(
 }
 
 func (s *ProductService) Update(
-	ctx context.Context,
-	id int,
-	req model.UpdateProductRequest,
+    ctx context.Context,
+    id int,
+    req model.UpdateProductRequest,
 ) (*model.Product, error) {
 
-	if id <= 0 {
-		return nil, errors.New("invalid product ID")
-	}
+    if id <= 0 {
+        return nil, errors.New("invalid product ID")
+    }
 
-	req.SKU = strings.TrimSpace(req.SKU)
-	req.Name = strings.TrimSpace(req.Name)
+    req.Name = strings.TrimSpace(req.Name)
 
-	if req.SKU == "" {
-		return nil, fmt.Errorf("%w: SKU is required", ErrValidation)
-	}
+    if req.Name == "" {
+        return nil, fmt.Errorf("%w: product name is required", ErrValidation)
+    }
 
-	if req.Name == "" {
-		return nil, fmt.Errorf("%w: product name is required", ErrValidation)
-	}
+    if req.Price < 0 {
+        return nil, fmt.Errorf("%w: price cannot be negative", ErrValidation)
+    }
 
-	if req.Price < 0 {
-		return nil, fmt.Errorf("%w: price cannot be negative", ErrValidation)
-	}
-
-	return s.Repo.Update(ctx, id, req)
+    return s.Repo.Update(ctx, id, req)
 }
 
 func (s *ProductService) Delete(

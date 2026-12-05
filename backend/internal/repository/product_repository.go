@@ -190,54 +190,47 @@ func (r *ProductRepository) Create(
 }
 
 func (r *ProductRepository) Update(
-	ctx context.Context,
-	id int,
-	req model.UpdateProductRequest,
+    ctx context.Context,
+    id int,
+    req model.UpdateProductRequest,
 ) (*model.Product, error) {
 
-	var p model.Product
+    var p model.Product
 
-	isActive := true
-	if req.IsActive != nil {
-		isActive = *req.IsActive
-	}
+    isActive := true
+    if req.IsActive != nil {
+        isActive = *req.IsActive
+    }
 
-	err := r.DB.QueryRow(ctx, `
-		UPDATE products
-		SET
-			sku = $2,
-			name = $3,
-			price = $4,
-			is_active = $5
-		WHERE id = $1
-		RETURNING
-			id, sku, name, price, stock,
-			is_active, created_at
-	`, id, req.SKU, req.Name, req.Price, isActive).Scan(
-		&p.ID,
-		&p.SKU,
-		&p.Name,
-		&p.Price,
-		&p.Stock,
-		&p.IsActive,
-		&p.CreatedAt,
-	)
+    err := r.DB.QueryRow(ctx, `
+        UPDATE products
+        SET
+            name = $2,
+            price = $3,
+            is_active = $4
+        WHERE id = $1
+        RETURNING
+            id, sku, name, price, stock,
+            is_active, created_at
+    `, id, req.Name, req.Price, isActive).Scan(
+        &p.ID,
+        &p.SKU,
+        &p.Name,
+        &p.Price,
+        &p.Stock,
+        &p.IsActive,
+        &p.CreatedAt,
+    )
 
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrProductNotFound
-	}
+    if errors.Is(err, pgx.ErrNoRows) {
+        return nil, ErrProductNotFound
+    }
 
-	if err != nil {
-		var pgErr *pgconn.PgError
+    if err != nil {
+        return nil, fmt.Errorf("update product: %w", err)
+    }
 
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			return nil, ErrDuplicateSKU
-		}
-
-		return nil, fmt.Errorf("update product: %w", err)
-	}
-
-	return &p, nil
+    return &p, nil
 }
 
 func (r *ProductRepository) Delete(

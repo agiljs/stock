@@ -105,62 +105,47 @@ func (h *ProductHandler) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *ProductHandler) Update(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.Atoi(chi.URLParam(r, "id"))
-	if err != nil || id <= 0 {
-		writeError(w, http.StatusBadRequest, "INVALID_ID", "invalid product ID")
-		return
-	}
+    id, err := strconv.Atoi(chi.URLParam(r, "id"))
+    if err != nil || id <= 0 {
+        writeError(w, http.StatusBadRequest, "INVALID_ID", "invalid product ID")
+        return
+    }
 
-	var req model.UpdateProductRequest
+    var req model.UpdateProductRequest
 
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "invalid JSON body")
-		return
-	}
+    if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+        writeError(w, http.StatusBadRequest, "INVALID_JSON", "invalid JSON body")
+        return
+    }
 
-	product, err := h.Service.Update(r.Context(), id, req)
+    product, err := h.Service.Update(r.Context(), id, req)
 
-	if errors.Is(err, repository.ErrProductNotFound) {
-		writeError(w, http.StatusNotFound, "PRODUCT_NOT_FOUND", "product not found")
-		return
-	}
+    if errors.Is(err, repository.ErrProductNotFound) {
+        writeError(w, http.StatusNotFound, "PRODUCT_NOT_FOUND", "product not found")
+        return
+    }
 
-	if errors.Is(err, repository.ErrDuplicateSKU) {
-		writeError(w, http.StatusConflict, "DUPLICATE_SKU", "SKU already exists")
-		return
-	}
+    if errors.Is(err, repository.ErrDuplicateSKU) {
+        writeError(w, http.StatusConflict, "DUPLICATE_SKU", "SKU already exists")
+        return
+    }
 
-	if errors.Is(err, service.ErrValidation) {
-		writeError(
-			w,
-			http.StatusBadRequest,
-			"VALIDATION_ERROR",
-			err.Error(),
-		)
-		return
-	}
+    if errors.Is(err, service.ErrValidation) {
+        writeError(w, http.StatusBadRequest, "VALIDATION_ERROR", err.Error())
+        return
+    }
 
-	if errors.Is(err, service.ErrValidation) {
-		writeError(
-			w,
-			http.StatusBadRequest,
-			"VALIDATION_ERROR",
-			err.Error(),
-		)
-		return
-	}
+    if err != nil {
+        writeError(
+            w,
+            http.StatusInternalServerError,
+            "INTERNAL_ERROR",
+            "failed to process product",
+        )
+        return
+    }
 
-	if err != nil {
-		writeError(
-			w,
-			http.StatusInternalServerError,
-			"INTERNAL_ERROR",
-			"failed to process product",
-		)
-		return
-	}
-
-	writeJSON(w, http.StatusOK, product)
+    writeJSON(w, http.StatusOK, product)
 }
 
 func (h *ProductHandler) Delete(w http.ResponseWriter, r *http.Request) {

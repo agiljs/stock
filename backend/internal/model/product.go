@@ -30,10 +30,9 @@ type CreateProductRequest struct {
 }
 
 type UpdateProductRequest struct {
-	SKU      string `json:"sku"`
-	Name     string `json:"name"`
-	Price    int64  `json:"price"`
-	IsActive *bool  `json:"is_active"`
+    Name     string `json:"name"`
+    Price    int64  `json:"price"`
+    IsActive *bool  `json:"is_active"`
 }
 
 type AdjustStockRequest struct {
